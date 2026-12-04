@@ -730,6 +730,21 @@ driver_set_watch_domain_event(
 }
 
 static inline status_t
+driver_set_slat_remap_undone_event(
+    vmi_instance_t vmi,
+    bool enabled)
+{
+#ifdef ENABLE_SAFETY_CHECKS
+    if (!vmi->driver.initialized || !vmi->driver.set_slat_remap_undone_event_ptr) {
+        dbprint(VMI_DEBUG_DRIVER, "WARNING: driver_set_slat_remap_undone_event function not implemented.\n");
+        return VMI_FAILURE;
+    }
+#endif
+
+    return vmi->driver.set_slat_remap_undone_event_ptr(vmi, enabled);
+}
+
+static inline status_t
 driver_set_io_event(
     vmi_instance_t vmi,
     bool enabled)

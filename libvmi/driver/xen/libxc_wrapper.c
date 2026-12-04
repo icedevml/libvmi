@@ -240,6 +240,7 @@ status_t create_libxc_wrapper(xen_instance_t *xen)
     wrapper->xc_monitor_cpuid = dlsym(wrapper->handle, "xc_monitor_cpuid");
     wrapper->xc_monitor_vmexit = dlsym(wrapper->handle, "xc_monitor_vmexit");
     wrapper->xc_monitor_io = dlsym(wrapper->handle, "xc_monitor_io");
+    wrapper->xc_monitor_altp2m_remap_undone = dlsym(wrapper->handle, "xc_monitor_altp2m_remap_undone");
     wrapper->xc_hvm_param_get = dlsym(wrapper->handle, "xc_hvm_param_get");
     wrapper->xc_hvm_param_set = dlsym(wrapper->handle, "xc_hvm_param_set");
     wrapper->xc_get_hvm_param = dlsym(wrapper->handle, "xc_get_hvm_param");

@@ -198,6 +198,9 @@ typedef struct driver_interface {
     status_t (*set_io_event_ptr)(
         vmi_instance_t,
         bool enabled);
+    status_t (*set_slat_remap_undone_event_ptr)(
+        vmi_instance_t,
+        bool enabled);
     status_t (*slat_state_ptr)(
         vmi_instance_t vmi,
         bool *state);

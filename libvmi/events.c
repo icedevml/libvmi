@@ -501,6 +501,19 @@ status_t register_io_event(vmi_instance_t vmi, vmi_event_t *event)
     return rc;
 }
 
+status_t register_slat_remap_undone_event(vmi_instance_t vmi, vmi_event_t *event)
+{
+    status_t rc = VMI_FAILURE;
+
+    if ( !vmi->slat_remap_undone_event ) {
+        rc = driver_set_slat_remap_undone_event(vmi, 1);
+        if ( VMI_SUCCESS == rc )
+            vmi->slat_remap_undone_event = event;
+    }
+
+    return rc;
+}
+
 status_t clear_interrupt_event(vmi_instance_t vmi, vmi_event_t *event)
 {
 
@@ -649,6 +662,20 @@ status_t clear_vmexit_event(vmi_instance_t vmi, vmi_event_t* UNUSED(event))
 
         if ( VMI_SUCCESS == rc)
             vmi->vmexit_event = NULL;
+    }
+
+    return rc;
+}
+
+status_t clear_slat_remap_undone_event(vmi_instance_t vmi, vmi_event_t* UNUSED(event))
+{
+    status_t rc = VMI_FAILURE;
+
+    if ( vmi->slat_remap_undone_event ) {
+        rc = driver_set_slat_remap_undone_event(vmi, 0);
+
+        if ( VMI_SUCCESS == rc)
+            vmi->slat_remap_undone_event = NULL;
     }
 
     return rc;
@@ -934,6 +961,9 @@ vmi_register_event(
         case VMI_EVENT_IO:
             rc = register_io_event(vmi, event);
             break;
+        case VMI_EVENT_SLAT_REMAP_UNDONE:
+            rc = register_slat_remap_undone_event(vmi, event);
+            break;
         default:
             dbprint(VMI_DEBUG_EVENTS, "Unknown event type: %d\n", event->type);
             break;
@@ -1015,6 +1045,9 @@ status_t vmi_clear_event(
             break;
         case VMI_EVENT_IO:
             rc = clear_io_event(vmi, event);
+            break;
+        case VMI_EVENT_SLAT_REMAP_UNDONE:
+            rc = clear_slat_remap_undone_event(vmi, event);
             break;
         default:
             dbprint(VMI_DEBUG_EVENTS, "Cannot clear unknown event: %d\n", event->type);

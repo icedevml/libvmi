@@ -115,7 +115,8 @@ typedef enum {
 #define VM_EVENT_REASON_EMUL_UNIMPLEMENTED      14
 #define VM_EVENT_REASON_VMEXIT                  15
 #define VM_EVENT_REASON_IO_INSTRUCTION          16
-#define __VM_EVENT_REASON_MAX                   17
+#define VM_EVENT_REASON_ALTP2M_REMAP_UNDONE     17
+#define __VM_EVENT_REASON_MAX                   18
 
 #define VM_EVENT_X86_CR0    0
 #define VM_EVENT_X86_CR3    1
@@ -417,6 +418,12 @@ struct vm_event_io_instruction {
     uint8_t  str;   /* string instruction (0 = not string, 1 = string) */
 };
 
+struct vm_event_altp2m_remap_undone {
+    uint64_t gfn;
+    uint16_t altp2m_idx;    /* the view whose remap is gone */
+    uint16_t _pad[3];
+};
+
 #define VM_EVENT_DESC_IDTR           1
 #define VM_EVENT_DESC_GDTR           2
 #define VM_EVENT_DESC_LDTR           3
@@ -715,6 +722,7 @@ typedef struct vm_event_st_7 {
         struct vm_event_cpuid                 cpuid;
         struct vm_event_vmexit                vmexit;
         struct vm_event_io_instruction        io_instruction;
+        struct vm_event_altp2m_remap_undone   altp2m_remap_undone;
         union {
             struct vm_event_interrupt_x86     x86;
         } interrupt;

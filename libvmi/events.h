@@ -71,6 +71,7 @@ typedef uint16_t vmi_event_type_t;
 #define VMI_EVENT_DOMAIN_WATCH      11  /**< Watch create/destroy events */
 #define VMI_EVENT_VMEXIT            12  /**< VMEXIT */
 #define VMI_EVENT_IO                13  /**< I/O instruction event */
+#define VMI_EVENT_SLAT_REMAP_UNDONE 14  /**< SLAT remap undone by the hypervisor */
 
 /**
  * Max number of vcpus we can set single step on at one time for a domain
@@ -412,6 +413,12 @@ typedef struct {
     uint8_t str;
 } io_event_t;
 
+typedef struct {
+    addr_t gfn;         /**< The page whose remap is gone */
+    uint16_t slat_id;   /**< The view that had it remapped */
+    uint16_t _pad[3];
+} slat_remap_undone_event_t;
+
 #define VMI_DESCRIPTOR_IDTR           1
 #define VMI_DESCRIPTOR_GDTR           2
 #define VMI_DESCRIPTOR_LDTR           3
@@ -555,6 +562,7 @@ struct vmi_event {
         watch_domain_event_t watch_event;
         vmexit_event_t vmexit_event;
         io_event_t io_event;
+        slat_remap_undone_event_t slat_remap_undone_event;
     };
 
     /*
@@ -668,6 +676,13 @@ struct vmi_event {
         do { \
             (_event)->version = VMI_EVENTS_VERSION; \
             (_event)->type = VMI_EVENT_IO; \
+            (_event)->callback = _callback; \
+        } while(0)
+
+#define SETUP_SLAT_REMAP_UNDONE_EVENT(_event, _callback) \
+        do { \
+            (_event)->version = VMI_EVENTS_VERSION; \
+            (_event)->type = VMI_EVENT_SLAT_REMAP_UNDONE; \
             (_event)->callback = _callback; \
         } while(0)
 

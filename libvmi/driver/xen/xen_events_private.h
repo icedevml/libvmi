@@ -92,6 +92,7 @@ typedef struct vm_event_compat {
         struct vm_event_interrupt_x86         x86_interrupt;
         struct vm_event_vmexit                vmexit;
         struct vm_event_io_instruction        io_instruction;
+        struct vm_event_altp2m_remap_undone   altp2m_remap_undone;
     };
 
     union {

@@ -185,6 +185,8 @@ struct vmi_instance {
 
     vmi_event_t *io_event; /**< Handler of I/O events */
 
+    vmi_event_t *slat_remap_undone_event; /**< Handler of "SLAT remap undone" events */
+
     GHashTable *interrupt_events; /**< interrupt event to function mapping (key: interrupt) */
 
     GHashTable *mem_events_on_gfn; /**< mem event to functions mapping (key: physical address) */

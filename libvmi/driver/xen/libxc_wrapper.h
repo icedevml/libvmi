@@ -267,6 +267,10 @@ typedef struct {
     int (*xc_monitor_io)
     (xc_interface *xch, uint32_t domain_id, bool enable);
 
+    /* Not upstream: Xen with the altp2m "remap undone" event */
+    int (*xc_monitor_altp2m_remap_undone)
+    (xc_interface *xch, uint32_t domain_id, bool enable);
+
     /* Xen 4.17+ */
     int (*xc_monitor_vmexit)
     (xc_interface *xch, uint32_t domain_id, bool enable, bool sync);

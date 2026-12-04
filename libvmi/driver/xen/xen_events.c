@@ -573,6 +573,31 @@ status_t xen_set_vmexit_event(vmi_instance_t vmi, bool enabled, bool sync)
     return VMI_SUCCESS;
 }
 
+status_t xen_set_slat_remap_undone_event(vmi_instance_t vmi, bool enabled)
+{
+    int rc;
+    xen_instance_t *xen = xen_get_instance(vmi);
+
+    if ( !xen->libxcw.xc_monitor_altp2m_remap_undone )
+        return VMI_FAILURE;
+
+    if ( !enabled && !vmi->slat_remap_undone_event )
+        return VMI_SUCCESS;
+
+    rc = xen->libxcw.xc_monitor_altp2m_remap_undone(xen_get_xchandle(vmi),
+            xen_get_domainid(vmi),
+            enabled);
+    if ( rc < 0 ) {
+        dbprint(VMI_DEBUG_XEN, "Error %i setting the SLAT remap undone event monitor, errno %d\n", rc, errno);
+        return VMI_FAILURE;
+    }
+
+    if ( !enabled )
+        vmi->slat_remap_undone_event = NULL;
+
+    return VMI_SUCCESS;
+}
+
 status_t xen_set_io_event(vmi_instance_t vmi, bool enabled)
 {
     int rc;
@@ -1198,6 +1223,37 @@ status_t process_vmexit(vmi_instance_t vmi, vm_event_compat_t *vmec)
     vmi->event_callback = 1;
     process_response ( event->callback(vmi, event),
                        event, vmec );
+    vmi->event_callback = 0;
+
+    return VMI_SUCCESS;
+}
+
+/*
+ * Sent by the hypervisor outside of any vCPU: the request has no register state, the vCPU is not paused and
+ * the response only acknowledges it.
+ */
+static
+status_t process_altp2m_remap_undone(vmi_instance_t vmi, vm_event_compat_t *vmec)
+{
+    vmi_event_t * event = vmi->slat_remap_undone_event;
+
+    /*
+     * The requests come from the device model, which keeps running while the
+     * domain is paused: one can still arrive after the event was cleared.
+     */
+    if ( !event )
+        return VMI_SUCCESS;
+
+    event->slat_remap_undone_event.gfn = vmec->altp2m_remap_undone.gfn;
+    event->slat_remap_undone_event.slat_id = vmec->altp2m_remap_undone.altp2m_idx;
+
+    event->x86_regs = &vmec->data.regs.x86;
+    event->slat_id = 0;
+    event->vcpu_id = vmec->vcpu_id;
+    event->page_mode = vmec->pm;
+
+    vmi->event_callback = 1;
+    (void)event->callback(vmi, event);
     vmi->event_callback = 0;
 
     return VMI_SUCCESS;
@@ -3211,6 +3267,10 @@ status_t process_requests_7(vmi_instance_t vmi, uint32_t *requests_processed)
             case VM_EVENT_REASON_IO_INSTRUCTION:
                 memcpy(&vmec.io_instruction, &req->u.io_instruction, sizeof(vmec.io_instruction));
                 break;
+
+            case VM_EVENT_REASON_ALTP2M_REMAP_UNDONE:
+                memcpy(&vmec.altp2m_remap_undone, &req->u.altp2m_remap_undone, sizeof(vmec.altp2m_remap_undone));
+                break;
         }
 
         vrc = process_request(vmi, &vmec);
@@ -3685,6 +3745,7 @@ status_t xen_init_events(
     xe->process_event[VM_EVENT_REASON_EMUL_UNIMPLEMENTED] = &process_unimplemented_emul;
     xe->process_event[VM_EVENT_REASON_VMEXIT] = &process_vmexit;
     xe->process_event[VM_EVENT_REASON_IO_INSTRUCTION] = &process_io_instruction;
+    xe->process_event[VM_EVENT_REASON_ALTP2M_REMAP_UNDONE] = &process_altp2m_remap_undone;
 
     vmi->driver.events_listen_ptr = &xen_events_listen;
     vmi->driver.set_reg_access_ptr = &xen_set_reg_access;
@@ -3702,6 +3763,7 @@ status_t xen_init_events(
     vmi->driver.set_failed_emulation_event_ptr = &xen_set_failed_emulation_event;
     vmi->driver.set_vmexit_event_ptr = &xen_set_vmexit_event;
     vmi->driver.set_io_event_ptr = &xen_set_io_event;
+    vmi->driver.set_slat_remap_undone_event_ptr = &xen_set_slat_remap_undone_event;
 
     xen->libxcw.xc_monitor_get_capabilities(xch, dom, &xe->monitor_capabilities);
 
@@ -3831,6 +3893,8 @@ void xen_events_destroy(vmi_instance_t vmi)
         (void)driver_set_debug_event(vmi, 0);
     if ( vmi->io_event )
         (void)driver_set_io_event(vmi, 0);
+    if ( vmi->slat_remap_undone_event )
+        (void)driver_set_slat_remap_undone_event(vmi, 0);
     if ( vmi->guest_requested_event )
         (void)driver_set_guest_requested_event(vmi, 0);
     if ( vmi->failed_emulation_event )
